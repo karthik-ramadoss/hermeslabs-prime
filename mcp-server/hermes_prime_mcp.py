@@ -62,12 +62,8 @@ SERVER_INSTRUCTIONS = (
 
 
 def _read_fragment(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return f"Error: fragment not found at {path}"
-    except Exception as e:  # pragma: no cover - defensive
-        return f"Error: {e}"
+    # Let the tool-call handler report filesystem failures with isError=true.
+    return path.read_text(encoding="utf-8")
 
 
 # ── Tool handlers ────────────────────────────────────────────────────────────
@@ -200,9 +196,17 @@ def main() -> None:
                 send_result(request_id, {
                     "content": [{"type": "text", "text": text}],
                 })
-            except Exception as e:
+            except (OSError, UnicodeError):
                 send_result(request_id, {
-                    "content": [{"type": "text", "text": f"Error: {e}"}],
+                    "content": [{"type": "text", "text": (
+                        "Unable to read the convention card. Check that the "
+                        "configured fragment exists, is readable, and is UTF-8."
+                    )}],
+                    "isError": True,
+                })
+            except Exception:
+                send_result(request_id, {
+                    "content": [{"type": "text", "text": "Tool failed; check the request arguments."}],
                     "isError": True,
                 })
 
