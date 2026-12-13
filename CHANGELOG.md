@@ -42,13 +42,18 @@ requires separate owner authorization and public readback.
   solely by injection.
 - Hosted CI now includes the MCP suite alongside ShellCheck, the
   11-assertion Bash suite, and E2/E3 mechanism checks.
-- README, Security, Citation, MCP handshake, Bash help, and machine-facing
+- README, Security, Citation, Bash help, and machine-facing
   documentation identify source version `0.2.1-alpha.1` and its unreleased state.
 - E3 now requires identical raw pre/post hashes instead of accepting a
   whitespace-normalized match.
 
 ### Fixed
 
+- MCP `initialize` now takes `serverInfo.version` from the running copy's own
+  package version (`pyproject.toml` in a checkout, installed metadata
+  otherwise) instead of a hardcoded string, so package `0.2.1a2` reports
+  `0.2.1-alpha.2`. CI checks this against the built wheel. The `0.2.1a2` wheel
+  already on PyPI is unchanged and still reports `0.2.1-alpha.1`.
 - MCP fragment read and decoding failures return an actionable tool error without exposing local paths or exception text.
 - Distribution status is stated separately from repository release status.
   `mcp-server/README.md` had gated its PyPI install instructions behind "once
@@ -78,7 +83,7 @@ requires separate owner authorization and public readback.
 ### Verified locally
 
 - Bash mechanism suite: 11/11.
-- MCP suite: 14/14.
+- MCP suite: 15/15.
 - E2/E3: pass with identical E3 raw hashes.
 
 ## [0.2.0] — 2026-04-26

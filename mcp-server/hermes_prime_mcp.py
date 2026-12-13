@@ -14,8 +14,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
-from importlib import resources
+from importlib import metadata, resources
 from pathlib import Path
 
 # ── Fragment resolution ──────────────────────────────────────────────────────
@@ -39,6 +40,42 @@ FRAGMENT_ROOT = Path(os.environ.get(
 DEFAULT_FRAGMENT = FRAGMENT_ROOT / "CLAUDE-fragment.md"
 SCOPED_DIR = _SOURCE_SCOPED_DIR if _SOURCE_SCOPED_DIR.is_dir() else \
     _BUNDLED_ASSET_ROOT / "fragments"
+
+# ── Server version ───────────────────────────────────────────────────────────
+
+def _server_version() -> str:
+    """Version of the running code, with PEP 440 ``aN`` written ``-alpha.N``.
+
+    A checkout declares it in pyproject.toml; an installed copy declares it in
+    the metadata beside this module. Neither lookup can pick up a different
+    hermes-prime-mcp installed elsewhere in the interpreter. The field is
+    informational, so an unreadable source is skipped, never fatal.
+    """
+    version = None
+    here = Path(__file__).resolve().parent
+    try:
+        text = (here.parent / "pyproject.toml").read_text(encoding="utf-8") \
+            if here.name == "mcp-server" else ""
+    except (OSError, UnicodeError):
+        text = ""
+    if re.search(r'^name = "hermes-prime-mcp"$', text, re.M):
+        declared = re.search(r'^version = "([^"]+)"$', text, re.M)
+        if declared:
+            version = declared.group(1)
+    else:
+        for dist in metadata.distributions(
+            name="hermes-prime-mcp", path=[os.path.dirname(os.path.abspath(__file__))]
+        ):
+            try:
+                version = dist.version
+            except Exception:  # the error type for broken metadata varies by Python
+                continue
+            if version:
+                break
+    return re.sub(r"^(\d+\.\d+\.\d+)a(\d+)$", r"\1-alpha.\2", version or "unknown")
+
+
+SERVER_VERSION = _server_version()
 
 # ── Protocol constants ───────────────────────────────────────────────────────
 
@@ -171,7 +208,7 @@ def main() -> None:
             send_result(request_id, {
                 "protocolVersion": protocol,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "hermes-prime", "version": "0.2.1-alpha.1"},
+                "serverInfo": {"name": "hermes-prime", "version": SERVER_VERSION},
                 "instructions": SERVER_INSTRUCTIONS,
             })
 
